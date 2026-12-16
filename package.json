@@ -65,5 +65,8 @@
   },
   "testpilot": {
     "install": "https://github.com/seawandererind-hash/testpilot-mcp/releases/download/v0.1.13/testpilot-mcp-0.1.13.tgz"
+  },
+  "overrides": {
+    "unzipper": "0.12.5"
   }
 }
