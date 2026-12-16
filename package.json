@@ -1,6 +1,6 @@
 {
   "name": "@yourorg/testpilot-mcp",
-  "version": "0.1.13",
+  "version": "0.1.14",
   "description": "TestPilot MCP: a guided test-automation assistant for Cursor, Claude, Antigravity, VS Code, ChatGPT and any MCP client.",
   "main": "dist/server.js",
   "scripts": {
@@ -64,7 +64,7 @@
     "url": "git+https://github.com/seawandererind-hash/testpilot-mcp.git"
   },
   "testpilot": {
-    "install": "https://github.com/seawandererind-hash/testpilot-mcp/releases/download/v0.1.13/testpilot-mcp-0.1.13.tgz"
+    "install": "https://github.com/seawandererind-hash/testpilot-mcp/releases/download/v0.1.14/testpilot-mcp-0.1.14.tgz"
   },
   "overrides": {
     "unzipper": "0.12.5"

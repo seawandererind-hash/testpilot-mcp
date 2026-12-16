@@ -26,6 +26,8 @@ await build({
     minify: false,
     legalComments: 'linked',
     logLevel: 'warning',
+    // unzipper (via exceljs) loads the AWS SDK only for its S3 reader, which TestPilot never uses.
+    external: ['@aws-sdk/client-s3'],
     banner: { js: "import { createRequire as __testpilotRequire } from 'node:module';\nconst require = __testpilotRequire(import.meta.url);" }
 });
 
