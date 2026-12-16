@@ -4645,13 +4645,13 @@ function initializeContext(params) {
     external: params?.external ?? void 0
   };
 }
-function handleUnrepresentable(schema, ctx, json, params, message) {
+function handleUnrepresentable(schema, ctx, json2, params, message) {
   const result3 = typeof ctx.unrepresentable === "function" ? ctx.unrepresentable({ zodSchema: schema, path: params.path, message }) : ctx.unrepresentable;
   if (result3 === "any")
     return false;
   if (result3 === void 0 || result3 === "throw")
     throw new Error(message);
-  Object.assign(json, result3);
+  Object.assign(json2, result3);
   return true;
 }
 function processSchema(schema, ctx, _params = { path: [], schemaPath: [] }) {
@@ -4885,12 +4885,12 @@ function foldObjects(members2) {
   }
   return folded;
 }
-function foldIntersection(json) {
-  const allOf = json.allOf;
+function foldIntersection(json2) {
+  const allOf = json2.allOf;
   if (!Array.isArray(allOf) || allOf.length < 2)
     return;
   for (const key of FOLDABLE_KEYS)
-    if (key in json)
+    if (key in json2)
       return;
   const unions = allOf.filter((m) => UNION_KEYS.some((k) => Array.isArray(m[k])));
   let folded = null;
@@ -4909,8 +4909,8 @@ function foldIntersection(json) {
   }
   if (!folded)
     return;
-  delete json.allOf;
-  assignProps(json, folded);
+  delete json2.allOf;
+  assignProps(json2, folded);
 }
 function finalize(ctx, schema) {
   const root2 = ctx.seen.get(schema);
@@ -4992,20 +4992,20 @@ function finalize(ctx, schema) {
     if (ctx.intersections.length) {
       const carriers = /* @__PURE__ */ new Map();
       for (const seen of ctx.seen.values()) {
-        for (const json of [seen.schema, seen.def]) {
-          const allOf = json?.allOf;
+        for (const json2 of [seen.schema, seen.def]) {
+          const allOf = json2?.allOf;
           if (!Array.isArray(allOf))
             continue;
           const existing = carriers.get(allOf);
           if (existing)
-            existing.push(json);
+            existing.push(json2);
           else
-            carriers.set(allOf, [json]);
+            carriers.set(allOf, [json2]);
         }
       }
       for (const allOf of ctx.intersections) {
-        for (const json of carriers.get(allOf) ?? [])
-          foldIntersection(json);
+        for (const json2 of carriers.get(allOf) ?? [])
+          foldIntersection(json2);
       }
     }
   }
@@ -5185,31 +5185,31 @@ function inputOptin(schema) {
   }
   return schema._zod.optin;
 }
-function stringifyKeyNames(bySchema, json, visited) {
-  if (json.$ref) {
-    if (visited.has(json))
-      return json;
-    visited.add(json);
-    const def = bySchema.get(json)?.def;
+function stringifyKeyNames(bySchema, json2, visited) {
+  if (json2.$ref) {
+    if (visited.has(json2))
+      return json2;
+    visited.add(json2);
+    const def = bySchema.get(json2)?.def;
     if (!def)
-      return json;
+      return json2;
     const inlined = stringifyKeyNames(bySchema, def, visited);
-    return inlined === def ? json : inlined;
+    return inlined === def ? json2 : inlined;
   }
   for (const keyword of ["anyOf", "oneOf"]) {
-    const branches = json[keyword];
+    const branches = json2[keyword];
     if (!Array.isArray(branches))
       continue;
     const mapped = branches.map((branch) => stringifyKeyNames(bySchema, branch, visited));
     if (mapped.some((branch, i) => branch !== branches[i]))
-      json = { ...json, [keyword]: mapped };
+      json2 = { ...json2, [keyword]: mapped };
   }
-  const types = Array.isArray(json.type) ? json.type : [json.type];
+  const types = Array.isArray(json2.type) ? json2.type : [json2.type];
   const numericType = !types.includes("string") && types.some((t) => t === "number" || t === "integer");
-  const values3 = json.enum ?? (json.const !== void 0 ? [json.const] : void 0);
+  const values3 = json2.enum ?? (json2.const !== void 0 ? [json2.const] : void 0);
   if (!numericType && !values3?.some((v) => typeof v === "number"))
-    return json;
-  const { minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf, format, id, ...rest2 } = json;
+    return json2;
+  const { minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf, format, id, ...rest2 } = json2;
   if (rest2.enum)
     rest2.enum = rest2.enum.map((v) => typeof v === "number" ? String(v) : v);
   else if (typeof rest2.const === "number")
@@ -5247,7 +5247,7 @@ function rewriteKeyNames(ctx) {
     }
   }
 }
-function serializeDefaultValue(value, schema, ctx, json, params) {
+function serializeDefaultValue(value, schema, ctx, json2, params) {
   let unrepresentable = false;
   const serialized = JSON.stringify(value, (_4, val) => {
     if (typeof val !== "bigint")
@@ -5257,7 +5257,7 @@ function serializeDefaultValue(value, schema, ctx, json, params) {
   });
   if (!unrepresentable)
     return JSON.parse(serialized);
-  handleUnrepresentable(schema, ctx, json, params, "BigInt defaults cannot be represented in JSON Schema");
+  handleUnrepresentable(schema, ctx, json2, params, "BigInt defaults cannot be represented in JSON Schema");
   return UNREPRESENTABLE_DEFAULT;
 }
 function toJSONSchema(input, params) {
@@ -5375,29 +5375,29 @@ var init_json_schema_processors = __esm({
     ]);
     exactPattern = (p) => exactPatterns.get(p) ?? p;
     stringProcessor = (schema, ctx, _json, _params) => {
-      const json = _json;
-      json.type = "string";
+      const json2 = _json;
+      json2.type = "string";
       const { minimum, maximum, format, patterns, contentEncoding, laxFormat } = aggregateChecks(schema);
       if (typeof minimum === "number")
-        json.minLength = minimum;
+        json2.minLength = minimum;
       if (typeof maximum === "number")
-        json.maxLength = maximum;
+        json2.maxLength = maximum;
       if (format) {
-        json.format = formatMap[format] ?? format;
-        if (json.format === "")
-          delete json.format;
+        json2.format = formatMap[format] ?? format;
+        if (json2.format === "")
+          delete json2.format;
         if (format === "time" || laxFormat) {
-          delete json.format;
+          delete json2.format;
         }
       }
       if (contentEncoding)
-        json.contentEncoding = contentEncoding;
+        json2.contentEncoding = contentEncoding;
       if (patterns && patterns.size > 0) {
         const patternList = [...patterns].map(exactPattern);
         if (patternList.length === 1)
-          json.pattern = patternList[0].source;
+          json2.pattern = patternList[0].source;
         else if (patternList.length > 1) {
-          json.allOf = [
+          json2.allOf = [
             ...patternList.map((regex2) => ({
               ...ctx.target === "draft-07" || ctx.target === "draft-04" || ctx.target === "openapi-3.0" ? { type: "string" } : {},
               pattern: regex2.source
@@ -5407,31 +5407,31 @@ var init_json_schema_processors = __esm({
       }
     };
     numberProcessor = (schema, ctx, _json, params) => {
-      const json = _json;
+      const json2 = _json;
       const { minimum, maximum, multipleOf, exclusiveMaximum, exclusiveMinimum, isInt } = aggregateChecks(schema);
-      json.type = isInt ? "integer" : "number";
+      json2.type = isInt ? "integer" : "number";
       const exMin = typeof exclusiveMinimum === "number" && exclusiveMinimum >= (minimum ?? Number.NEGATIVE_INFINITY);
       const exMax = typeof exclusiveMaximum === "number" && exclusiveMaximum <= (maximum ?? Number.POSITIVE_INFINITY);
       const legacy = ctx.target === "draft-04" || ctx.target === "openapi-3.0";
       if (exMin) {
         if (legacy) {
-          json.minimum = exclusiveMinimum;
-          json.exclusiveMinimum = true;
+          json2.minimum = exclusiveMinimum;
+          json2.exclusiveMinimum = true;
         } else {
-          json.exclusiveMinimum = exclusiveMinimum;
+          json2.exclusiveMinimum = exclusiveMinimum;
         }
       } else if (typeof minimum === "number") {
-        json.minimum = minimum;
+        json2.minimum = minimum;
       }
       if (exMax) {
         if (legacy) {
-          json.maximum = exclusiveMaximum;
-          json.exclusiveMaximum = true;
+          json2.maximum = exclusiveMaximum;
+          json2.exclusiveMaximum = true;
         } else {
-          json.exclusiveMaximum = exclusiveMaximum;
+          json2.exclusiveMaximum = exclusiveMaximum;
         }
       } else if (typeof maximum === "number") {
-        json.maximum = maximum;
+        json2.maximum = maximum;
       }
       if (multipleOf) {
         const divisors = /* @__PURE__ */ new Set();
@@ -5439,75 +5439,75 @@ var init_json_schema_processors = __esm({
           if (Number.isFinite(divisor) && divisor !== 0)
             divisors.add(Math.abs(divisor));
           else
-            handleUnrepresentable(schema, ctx, json, params, `A multipleOf divisor of ${divisor} cannot be represented in JSON Schema`);
+            handleUnrepresentable(schema, ctx, json2, params, `A multipleOf divisor of ${divisor} cannot be represented in JSON Schema`);
         }
         const [first2, ...rest2] = divisors;
         if (first2 !== void 0)
-          json.multipleOf = first2;
+          json2.multipleOf = first2;
         if (rest2.length)
-          json.allOf = [...json.allOf ?? [], ...rest2.map((m) => ({ multipleOf: m }))];
+          json2.allOf = [...json2.allOf ?? [], ...rest2.map((m) => ({ multipleOf: m }))];
       }
     };
-    booleanProcessor = (_schema, _ctx, json, _params) => {
-      json.type = "boolean";
+    booleanProcessor = (_schema, _ctx, json2, _params) => {
+      json2.type = "boolean";
     };
-    bigintProcessor = (schema, ctx, json, params) => {
-      handleUnrepresentable(schema, ctx, json, params, "BigInt cannot be represented in JSON Schema");
+    bigintProcessor = (schema, ctx, json2, params) => {
+      handleUnrepresentable(schema, ctx, json2, params, "BigInt cannot be represented in JSON Schema");
     };
-    symbolProcessor = (schema, ctx, json, params) => {
-      handleUnrepresentable(schema, ctx, json, params, "Symbols cannot be represented in JSON Schema");
+    symbolProcessor = (schema, ctx, json2, params) => {
+      handleUnrepresentable(schema, ctx, json2, params, "Symbols cannot be represented in JSON Schema");
     };
-    nullProcessor = (_schema, ctx, json, _params) => {
+    nullProcessor = (_schema, ctx, json2, _params) => {
       if (ctx.target === "openapi-3.0") {
-        json.type = "string";
-        json.nullable = true;
-        json.enum = [null];
+        json2.type = "string";
+        json2.nullable = true;
+        json2.enum = [null];
       } else {
-        json.type = "null";
+        json2.type = "null";
       }
     };
-    undefinedProcessor = (schema, ctx, json, params) => {
-      handleUnrepresentable(schema, ctx, json, params, "Undefined cannot be represented in JSON Schema");
+    undefinedProcessor = (schema, ctx, json2, params) => {
+      handleUnrepresentable(schema, ctx, json2, params, "Undefined cannot be represented in JSON Schema");
     };
-    voidProcessor = (schema, ctx, json, params) => {
-      handleUnrepresentable(schema, ctx, json, params, "Void cannot be represented in JSON Schema");
+    voidProcessor = (schema, ctx, json2, params) => {
+      handleUnrepresentable(schema, ctx, json2, params, "Void cannot be represented in JSON Schema");
     };
-    neverProcessor = (_schema, _ctx, json, _params) => {
-      json.not = {};
+    neverProcessor = (_schema, _ctx, json2, _params) => {
+      json2.not = {};
     };
     anyProcessor = (_schema, _ctx, _json, _params) => {
     };
     unknownProcessor = (_schema, _ctx, _json, _params) => {
     };
-    dateProcessor = (schema, ctx, json, params) => {
-      handleUnrepresentable(schema, ctx, json, params, "Date cannot be represented in JSON Schema");
+    dateProcessor = (schema, ctx, json2, params) => {
+      handleUnrepresentable(schema, ctx, json2, params, "Date cannot be represented in JSON Schema");
     };
-    enumProcessor = (schema, _ctx, json, _params) => {
+    enumProcessor = (schema, _ctx, json2, _params) => {
       const def = schema._zod.def;
       const values3 = getEnumValues(def.entries);
       if (values3.length === 0) {
-        json.not = {};
+        json2.not = {};
         return;
       }
       if (values3.every((v) => typeof v === "number"))
-        json.type = "number";
+        json2.type = "number";
       if (values3.every((v) => typeof v === "string"))
-        json.type = "string";
-      json.enum = values3;
+        json2.type = "string";
+      json2.enum = values3;
     };
-    literalProcessor = (schema, ctx, json, params) => {
+    literalProcessor = (schema, ctx, json2, params) => {
       const def = schema._zod.def;
       if (def.values.length === 0) {
-        json.not = {};
+        json2.not = {};
         return;
       }
       const vals = [];
       for (const val of def.values) {
         if (val === void 0) {
-          if (handleUnrepresentable(schema, ctx, json, params, "Literal `undefined` cannot be represented in JSON Schema"))
+          if (handleUnrepresentable(schema, ctx, json2, params, "Literal `undefined` cannot be represented in JSON Schema"))
             return;
         } else if (typeof val === "bigint") {
-          if (handleUnrepresentable(schema, ctx, json, params, "BigInt literals cannot be represented in JSON Schema"))
+          if (handleUnrepresentable(schema, ctx, json2, params, "BigInt literals cannot be represented in JSON Schema"))
             return;
           vals.push(Number(val));
         } else {
@@ -5517,37 +5517,37 @@ var init_json_schema_processors = __esm({
       if (vals.length === 0) {
       } else if (vals.length === 1) {
         const val = vals[0];
-        json.type = val === null ? "null" : typeof val;
+        json2.type = val === null ? "null" : typeof val;
         if (ctx.target === "draft-04" || ctx.target === "openapi-3.0") {
-          json.enum = [val];
+          json2.enum = [val];
         } else {
-          json.const = val;
+          json2.const = val;
         }
       } else {
         if (vals.every((v) => typeof v === "number"))
-          json.type = "number";
+          json2.type = "number";
         if (vals.every((v) => typeof v === "string"))
-          json.type = "string";
+          json2.type = "string";
         if (vals.every((v) => typeof v === "boolean"))
-          json.type = "boolean";
+          json2.type = "boolean";
         if (vals.every((v) => v === null))
-          json.type = "null";
-        json.enum = vals;
+          json2.type = "null";
+        json2.enum = vals;
       }
     };
-    nanProcessor = (schema, ctx, json, params) => {
-      handleUnrepresentable(schema, ctx, json, params, "NaN cannot be represented in JSON Schema");
+    nanProcessor = (schema, ctx, json2, params) => {
+      handleUnrepresentable(schema, ctx, json2, params, "NaN cannot be represented in JSON Schema");
     };
-    templateLiteralProcessor = (schema, _ctx, json, _params) => {
-      const _json = json;
+    templateLiteralProcessor = (schema, _ctx, json2, _params) => {
+      const _json = json2;
       const pattern = schema._zod.pattern;
       if (!pattern)
         throw new Error("Pattern not found in template literal");
       _json.type = "string";
       _json.pattern = pattern.source;
     };
-    fileProcessor = (schema, _ctx, json, _params) => {
-      const _json = json;
+    fileProcessor = (schema, _ctx, json2, _params) => {
+      const _json = json2;
       _json.type = "string";
       _json.format = "binary";
       _json.contentEncoding = "binary";
@@ -5565,50 +5565,50 @@ var init_json_schema_processors = __esm({
       else
         _json.anyOf = mime.map((m) => ({ contentMediaType: m }));
     };
-    successProcessor = (_schema, _ctx, json, _params) => {
-      json.type = "boolean";
+    successProcessor = (_schema, _ctx, json2, _params) => {
+      json2.type = "boolean";
     };
-    customProcessor = (schema, ctx, json, params) => {
-      handleUnrepresentable(schema, ctx, json, params, "Custom types cannot be represented in JSON Schema");
+    customProcessor = (schema, ctx, json2, params) => {
+      handleUnrepresentable(schema, ctx, json2, params, "Custom types cannot be represented in JSON Schema");
     };
-    functionProcessor = (schema, ctx, json, params) => {
-      handleUnrepresentable(schema, ctx, json, params, "Function types cannot be represented in JSON Schema");
+    functionProcessor = (schema, ctx, json2, params) => {
+      handleUnrepresentable(schema, ctx, json2, params, "Function types cannot be represented in JSON Schema");
     };
-    transformProcessor = (schema, ctx, json, params) => {
-      handleUnrepresentable(schema, ctx, json, params, "Transforms cannot be represented in JSON Schema");
+    transformProcessor = (schema, ctx, json2, params) => {
+      handleUnrepresentable(schema, ctx, json2, params, "Transforms cannot be represented in JSON Schema");
     };
-    mapProcessor = (schema, ctx, json, params) => {
-      handleUnrepresentable(schema, ctx, json, params, "Map cannot be represented in JSON Schema");
+    mapProcessor = (schema, ctx, json2, params) => {
+      handleUnrepresentable(schema, ctx, json2, params, "Map cannot be represented in JSON Schema");
     };
-    setProcessor = (schema, ctx, json, params) => {
-      handleUnrepresentable(schema, ctx, json, params, "Set cannot be represented in JSON Schema");
+    setProcessor = (schema, ctx, json2, params) => {
+      handleUnrepresentable(schema, ctx, json2, params, "Set cannot be represented in JSON Schema");
     };
     arrayProcessor = (schema, ctx, _json, params) => {
-      const json = _json;
+      const json2 = _json;
       const def = schema._zod.def;
       const { minimum, maximum } = aggregateChecks(schema);
       if (typeof minimum === "number")
-        json.minItems = minimum;
+        json2.minItems = minimum;
       if (typeof maximum === "number")
-        json.maxItems = maximum;
-      json.type = "array";
-      json.items = processSchema(def.element, ctx, {
+        json2.maxItems = maximum;
+      json2.type = "array";
+      json2.items = processSchema(def.element, ctx, {
         ...params,
         path: [...params.path, "items"]
       });
     };
     objectProcessor = (schema, ctx, _json, params) => {
-      const json = _json;
+      const json2 = _json;
       const def = schema._zod.def;
       const shape = def.shape;
       const symbolKeys = Object.getOwnPropertySymbols(shape);
-      if (symbolKeys.length && handleUnrepresentable(schema, ctx, json, params, "Symbol keys cannot be represented in JSON Schema")) {
+      if (symbolKeys.length && handleUnrepresentable(schema, ctx, json2, params, "Symbol keys cannot be represented in JSON Schema")) {
         return;
       }
-      json.type = "object";
-      json.properties = {};
+      json2.type = "object";
+      json2.properties = {};
       for (const key in shape) {
-        assignProp(json.properties, key, processSchema(shape[key], ctx, {
+        assignProp(json2.properties, key, processSchema(shape[key], ctx, {
           ...params,
           path: [...params.path, "properties", key]
         }));
@@ -5621,21 +5621,21 @@ var init_json_schema_processors = __esm({
         }
       }
       if (requiredKeys.length > 0) {
-        json.required = requiredKeys;
+        json2.required = requiredKeys;
       }
       if (def.catchall?._zod.def.type === "never") {
-        json.additionalProperties = false;
+        json2.additionalProperties = false;
       } else if (!def.catchall) {
         if (ctx.io === "output")
-          json.additionalProperties = false;
+          json2.additionalProperties = false;
       } else if (def.catchall) {
-        json.additionalProperties = processSchema(def.catchall, ctx, {
+        json2.additionalProperties = processSchema(def.catchall, ctx, {
           ...params,
           path: [...params.path, "additionalProperties"]
         });
       }
     };
-    unionProcessor = (schema, ctx, json, params) => {
+    unionProcessor = (schema, ctx, json2, params) => {
       const def = schema._zod.def;
       const isExclusive = def.inclusive === false;
       const options = def.options.map((x, i) => processSchema(x, ctx, {
@@ -5643,12 +5643,12 @@ var init_json_schema_processors = __esm({
         path: [...params.path, isExclusive ? "oneOf" : "anyOf", i]
       }));
       if (isExclusive) {
-        json.oneOf = options;
+        json2.oneOf = options;
       } else {
-        json.anyOf = options;
+        json2.anyOf = options;
       }
     };
-    intersectionProcessor = (schema, ctx, json, params) => {
+    intersectionProcessor = (schema, ctx, json2, params) => {
       const def = schema._zod.def;
       const a = processSchema(def.left, ctx, {
         ...params,
@@ -5663,13 +5663,13 @@ var init_json_schema_processors = __esm({
         ...isSimpleIntersection(a) ? a.allOf : [a],
         ...isSimpleIntersection(b) ? b.allOf : [b]
       ];
-      json.allOf = allOf;
+      json2.allOf = allOf;
       ctx.intersections.push(allOf);
     };
     tupleProcessor = (schema, ctx, _json, params) => {
-      const json = _json;
+      const json2 = _json;
       const def = schema._zod.def;
-      json.type = "array";
+      json2.type = "array";
       const prefixPath = ctx.target === "draft-2020-12" ? "prefixItems" : "items";
       const restPath = ctx.target === "draft-2020-12" ? "items" : ctx.target === "openapi-3.0" ? "items" : "additionalItems";
       const prefixItems = def.items.map((x, i) => processSchema(x, ctx, {
@@ -5691,50 +5691,50 @@ var init_json_schema_processors = __esm({
       const maxItems = def.items.length;
       const isClosed = !def.rest;
       if (ctx.target === "draft-2020-12") {
-        json.prefixItems = prefixItems;
+        json2.prefixItems = prefixItems;
         if (isClosed) {
-          json.items = false;
+          json2.items = false;
         } else if (rest2) {
-          json.items = rest2;
+          json2.items = rest2;
         }
         if (minItems > 0)
-          json.minItems = minItems;
+          json2.minItems = minItems;
         if (isClosed)
-          json.maxItems = maxItems;
+          json2.maxItems = maxItems;
       } else if (ctx.target === "openapi-3.0") {
-        json.items = {
+        json2.items = {
           anyOf: prefixItems
         };
         if (rest2) {
-          json.items.anyOf.push(rest2);
+          json2.items.anyOf.push(rest2);
         }
         if (minItems > 0)
-          json.minItems = minItems;
+          json2.minItems = minItems;
         if (isClosed)
-          json.maxItems = maxItems;
+          json2.maxItems = maxItems;
       } else {
-        json.items = prefixItems;
+        json2.items = prefixItems;
         if (isClosed) {
-          json.additionalItems = false;
+          json2.additionalItems = false;
         } else if (rest2) {
-          json.additionalItems = rest2;
+          json2.additionalItems = rest2;
         }
         if (minItems > 0)
-          json.minItems = minItems;
+          json2.minItems = minItems;
         if (isClosed)
-          json.maxItems = maxItems;
+          json2.maxItems = maxItems;
       }
       const { minimum, maximum } = aggregateChecks(schema);
       if (typeof minimum === "number")
-        json.minItems = minimum;
+        json2.minItems = minimum;
       if (typeof maximum === "number")
-        json.maxItems = maximum;
+        json2.maxItems = maximum;
     };
     pendingRecords = /* @__PURE__ */ new WeakMap();
     recordProcessor = (schema, ctx, _json, params) => {
-      const json = _json;
+      const json2 = _json;
       const def = schema._zod.def;
-      json.type = "object";
+      json2.type = "object";
       const keyType = def.keyType;
       const patterns = aggregateChecks(keyType).patterns;
       if (def.mode === "loose" && patterns && patterns.size > 0) {
@@ -5742,13 +5742,13 @@ var init_json_schema_processors = __esm({
           ...params,
           path: [...params.path, "patternProperties", "*"]
         });
-        json.patternProperties = {};
+        json2.patternProperties = {};
         for (const pattern of patterns) {
-          assignProp(json.patternProperties, exactPattern(pattern).source, valueSchema);
+          assignProp(json2.patternProperties, exactPattern(pattern).source, valueSchema);
         }
       } else {
         if (ctx.target === "draft-07" || ctx.target === "draft-2020-12") {
-          json.propertyNames = processSchema(def.keyType, ctx, {
+          json2.propertyNames = processSchema(def.keyType, ctx, {
             ...params,
             path: [...params.path, "propertyNames"]
           });
@@ -5760,7 +5760,7 @@ var init_json_schema_processors = __esm({
           }
           pending.push(schema);
         }
-        json.additionalProperties = processSchema(def.valueType, ctx, {
+        json2.additionalProperties = processSchema(def.valueType, ctx, {
           ...params,
           path: [...params.path, "additionalProperties"]
         });
@@ -5770,19 +5770,19 @@ var init_json_schema_processors = __esm({
       if (keyValues && !def.partial && !omittableOnInput) {
         const validKeyValues = [...keyValues].filter((v) => typeof v === "string" || typeof v === "number");
         if (validKeyValues.length > 0) {
-          json.required = validKeyValues.map(String);
+          json2.required = validKeyValues.map(String);
         }
       }
     };
-    nullableProcessor = (schema, ctx, json, params) => {
+    nullableProcessor = (schema, ctx, json2, params) => {
       const def = schema._zod.def;
       const inner = processSchema(def.innerType, ctx, params);
       const seen = ctx.seen.get(schema);
       if (ctx.target === "openapi-3.0") {
         seen.ref = def.innerType;
-        json.nullable = true;
+        json2.nullable = true;
       } else {
-        json.anyOf = [inner, { type: "null" }];
+        json2.anyOf = [inner, { type: "null" }];
       }
     };
     nonoptionalProcessor = (schema, ctx, _json, params) => {
@@ -5792,27 +5792,27 @@ var init_json_schema_processors = __esm({
       seen.ref = def.innerType;
     };
     UNREPRESENTABLE_DEFAULT = /* @__PURE__ */ Symbol();
-    defaultProcessor = (schema, ctx, json, params) => {
+    defaultProcessor = (schema, ctx, json2, params) => {
       const def = schema._zod.def;
       processSchema(def.innerType, ctx, params);
       const seen = ctx.seen.get(schema);
       seen.ref = def.innerType;
-      const value = serializeDefaultValue(def.defaultValue, schema, ctx, json, params);
+      const value = serializeDefaultValue(def.defaultValue, schema, ctx, json2, params);
       if (value !== UNREPRESENTABLE_DEFAULT)
-        json.default = value;
+        json2.default = value;
     };
-    prefaultProcessor = (schema, ctx, json, params) => {
+    prefaultProcessor = (schema, ctx, json2, params) => {
       const def = schema._zod.def;
       processSchema(def.innerType, ctx, params);
       const seen = ctx.seen.get(schema);
       seen.ref = def.innerType;
       if (ctx.io !== "input")
         return;
-      const value = serializeDefaultValue(def.defaultValue, schema, ctx, json, params);
+      const value = serializeDefaultValue(def.defaultValue, schema, ctx, json2, params);
       if (value !== UNREPRESENTABLE_DEFAULT)
-        json._prefault = value;
+        json2._prefault = value;
     };
-    catchProcessor = (schema, ctx, json, params) => {
+    catchProcessor = (schema, ctx, json2, params) => {
       const def = schema._zod.def;
       processSchema(def.innerType, ctx, params);
       const seen = ctx.seen.get(schema);
@@ -5821,10 +5821,10 @@ var init_json_schema_processors = __esm({
       try {
         catchValue = def.catchValue(void 0);
       } catch {
-        handleUnrepresentable(schema, ctx, json, params, "Dynamic catch values are not supported in JSON Schema");
+        handleUnrepresentable(schema, ctx, json2, params, "Dynamic catch values are not supported in JSON Schema");
         return;
       }
-      json.default = catchValue;
+      json2.default = catchValue;
     };
     pipeProcessor = (schema, ctx, _json, params) => {
       const def = schema._zod.def;
@@ -5834,12 +5834,12 @@ var init_json_schema_processors = __esm({
       const seen = ctx.seen.get(schema);
       seen.ref = innerType;
     };
-    readonlyProcessor = (schema, ctx, json, params) => {
+    readonlyProcessor = (schema, ctx, json2, params) => {
       const def = schema._zod.def;
       processSchema(def.innerType, ctx, params);
       const seen = ctx.seen.get(schema);
       seen.ref = def.innerType;
-      json.readOnly = true;
+      json2.readOnly = true;
     };
     promiseProcessor = (schema, ctx, _json, params) => {
       const def = schema._zod.def;
@@ -6403,7 +6403,7 @@ var init_schemas2 = __esm({
       (inst, def) => {
         $ZodString.init(inst, def);
         ZodType.init(inst, def);
-        inst._zod.processJSONSchema = (ctx, json, params) => stringProcessor(inst, ctx, json, params);
+        inst._zod.processJSONSchema = (ctx, json2, params) => stringProcessor(inst, ctx, json2, params);
       },
       /* @__PURE__ */ util_exports.derived({
         format: (inst) => aggregateChecks(inst).format ?? null,
@@ -6641,7 +6641,7 @@ var init_schemas2 = __esm({
       (inst, def) => {
         $ZodNumber.init(inst, def);
         ZodType.init(inst, def);
-        inst._zod.processJSONSchema = (ctx, json, params) => numberProcessor(inst, ctx, json, params);
+        inst._zod.processJSONSchema = (ctx, json2, params) => numberProcessor(inst, ctx, json2, params);
         inst.isFinite = true;
       },
       /* @__PURE__ */ util_exports.derived({
@@ -6713,14 +6713,14 @@ var init_schemas2 = __esm({
     ZodBoolean = /* @__PURE__ */ $constructor("ZodBoolean", (inst, def) => {
       $ZodBoolean.init(inst, def);
       ZodType.init(inst, def);
-      inst._zod.processJSONSchema = (ctx, json, params) => booleanProcessor(inst, ctx, json, params);
+      inst._zod.processJSONSchema = (ctx, json2, params) => booleanProcessor(inst, ctx, json2, params);
     });
     ZodBigInt = /* @__PURE__ */ $constructor(
       "ZodBigInt",
       (inst, def) => {
         $ZodBigInt.init(inst, def);
         ZodType.init(inst, def);
-        inst._zod.processJSONSchema = (ctx, json, params) => bigintProcessor(inst, ctx, json, params);
+        inst._zod.processJSONSchema = (ctx, json2, params) => bigintProcessor(inst, ctx, json2, params);
       },
       /* @__PURE__ */ util_exports.derived({
         minValue: (inst) => aggregateChecks(inst).minimum ?? null,
@@ -6765,29 +6765,29 @@ var init_schemas2 = __esm({
     ZodNull = /* @__PURE__ */ $constructor("ZodNull", (inst, def) => {
       $ZodNull.init(inst, def);
       ZodType.init(inst, def);
-      inst._zod.processJSONSchema = (ctx, json, params) => nullProcessor(inst, ctx, json, params);
+      inst._zod.processJSONSchema = (ctx, json2, params) => nullProcessor(inst, ctx, json2, params);
     });
     ZodAny = /* @__PURE__ */ $constructor("ZodAny", (inst, def) => {
       $ZodAny.init(inst, def);
       ZodType.init(inst, def);
-      inst._zod.processJSONSchema = (ctx, json, params) => anyProcessor(inst, ctx, json, params);
+      inst._zod.processJSONSchema = (ctx, json2, params) => anyProcessor(inst, ctx, json2, params);
     });
     ZodUnknown = /* @__PURE__ */ $constructor("ZodUnknown", (inst, def) => {
       $ZodUnknown.init(inst, def);
       ZodType.init(inst, def);
-      inst._zod.processJSONSchema = (ctx, json, params) => unknownProcessor(inst, ctx, json, params);
+      inst._zod.processJSONSchema = (ctx, json2, params) => unknownProcessor(inst, ctx, json2, params);
     });
     ZodNever = /* @__PURE__ */ $constructor("ZodNever", (inst, def) => {
       $ZodNever.init(inst, def);
       ZodType.init(inst, def);
-      inst._zod.processJSONSchema = (ctx, json, params) => neverProcessor(inst, ctx, json, params);
+      inst._zod.processJSONSchema = (ctx, json2, params) => neverProcessor(inst, ctx, json2, params);
     });
     ZodDate = /* @__PURE__ */ $constructor(
       "ZodDate",
       (inst, def) => {
         $ZodDate.init(inst, def);
         ZodType.init(inst, def);
-        inst._zod.processJSONSchema = (ctx, json, params) => dateProcessor(inst, ctx, json, params);
+        inst._zod.processJSONSchema = (ctx, json2, params) => dateProcessor(inst, ctx, json2, params);
         inst.min = (value, params) => inst.check(_gte(value, params));
         inst.max = (value, params) => inst.check(_lte(value, params));
       },
@@ -6806,7 +6806,7 @@ var init_schemas2 = __esm({
       _ensureDefaultMemoizer();
       $ZodArray.init(inst, def);
       ZodType.init(inst, def);
-      inst._zod.processJSONSchema = (ctx, json, params) => arrayProcessor(inst, ctx, json, params);
+      inst._zod.processJSONSchema = (ctx, json2, params) => arrayProcessor(inst, ctx, json2, params);
       inst.element = def.element;
     }, {
       min(n, params) {
@@ -6829,7 +6829,7 @@ var init_schemas2 = __esm({
       _ensureDefaultMemoizer();
       $ZodObjectJIT.init(inst, def);
       ZodType.init(inst, def);
-      inst._zod.processJSONSchema = (ctx, json, params) => objectProcessor(inst, ctx, json, params);
+      inst._zod.processJSONSchema = (ctx, json2, params) => objectProcessor(inst, ctx, json2, params);
       util_exports.installLazyProp(inst, "shape", (self2) => self2._zod.def.shape, false);
     }, {
       keyof() {
@@ -6878,7 +6878,7 @@ var init_schemas2 = __esm({
     ZodUnion = /* @__PURE__ */ $constructor("ZodUnion", (inst, def) => {
       $ZodUnion.init(inst, def);
       ZodType.init(inst, def);
-      inst._zod.processJSONSchema = (ctx, json, params) => unionProcessor(inst, ctx, json, params);
+      inst._zod.processJSONSchema = (ctx, json2, params) => unionProcessor(inst, ctx, json2, params);
       inst.options = def.options;
     });
     ZodDiscriminatedUnion = /* @__PURE__ */ $constructor("ZodDiscriminatedUnion", (inst, def) => {
@@ -6888,20 +6888,20 @@ var init_schemas2 = __esm({
     ZodIntersection = /* @__PURE__ */ $constructor("ZodIntersection", (inst, def) => {
       $ZodIntersection.init(inst, def);
       ZodType.init(inst, def);
-      inst._zod.processJSONSchema = (ctx, json, params) => intersectionProcessor(inst, ctx, json, params);
+      inst._zod.processJSONSchema = (ctx, json2, params) => intersectionProcessor(inst, ctx, json2, params);
     });
     ZodRecord = /* @__PURE__ */ $constructor("ZodRecord", (inst, def) => {
       _ensureDefaultMemoizer();
       $ZodRecord.init(inst, def);
       ZodType.init(inst, def);
-      inst._zod.processJSONSchema = (ctx, json, params) => recordProcessor(inst, ctx, json, params);
+      inst._zod.processJSONSchema = (ctx, json2, params) => recordProcessor(inst, ctx, json2, params);
       inst.keyType = def.keyType;
       inst.valueType = def.valueType;
     });
     ZodEnum = /* @__PURE__ */ $constructor("ZodEnum", (inst, def) => {
       $ZodEnum.init(inst, def);
       ZodType.init(inst, def);
-      inst._zod.processJSONSchema = (ctx, json, params) => enumProcessor(inst, ctx, json, params);
+      inst._zod.processJSONSchema = (ctx, json2, params) => enumProcessor(inst, ctx, json2, params);
       inst.enum = def.entries;
       inst.options = [...inst._zod.values];
       const keys2 = new Set(Object.keys(def.entries));
@@ -6939,7 +6939,7 @@ var init_schemas2 = __esm({
     ZodLiteral = /* @__PURE__ */ $constructor("ZodLiteral", (inst, def) => {
       $ZodLiteral.init(inst, def);
       ZodType.init(inst, def);
-      inst._zod.processJSONSchema = (ctx, json, params) => literalProcessor(inst, ctx, json, params);
+      inst._zod.processJSONSchema = (ctx, json2, params) => literalProcessor(inst, ctx, json2, params);
       inst.values = new Set(def.values);
       Object.defineProperty(inst, "value", {
         get() {
@@ -6954,7 +6954,7 @@ var init_schemas2 = __esm({
       _ensureDefaultMemoizer();
       $ZodTransform.init(inst, def);
       ZodType.init(inst, def);
-      inst._zod.processJSONSchema = (ctx, json, params) => transformProcessor(inst, ctx, json, params);
+      inst._zod.processJSONSchema = (ctx, json2, params) => transformProcessor(inst, ctx, json2, params);
       inst._zod.parse = (payload, _ctx) => {
         if (_ctx.direction === "backward") {
           throw new $ZodEncodeError(inst.constructor.name);
@@ -6987,51 +6987,51 @@ var init_schemas2 = __esm({
     ZodOptional = /* @__PURE__ */ $constructor("ZodOptional", (inst, def) => {
       $ZodOptional.init(inst, def);
       ZodType.init(inst, def);
-      inst._zod.processJSONSchema = (ctx, json, params) => optionalProcessor(inst, ctx, json, params);
+      inst._zod.processJSONSchema = (ctx, json2, params) => optionalProcessor(inst, ctx, json2, params);
       inst.unwrap = () => inst._zod.def.innerType;
     });
     ZodExactOptional = /* @__PURE__ */ $constructor("ZodExactOptional", (inst, def) => {
       $ZodExactOptional.init(inst, def);
       ZodType.init(inst, def);
-      inst._zod.processJSONSchema = (ctx, json, params) => optionalProcessor(inst, ctx, json, params);
+      inst._zod.processJSONSchema = (ctx, json2, params) => optionalProcessor(inst, ctx, json2, params);
       inst.unwrap = () => inst._zod.def.innerType;
     });
     ZodNullable = /* @__PURE__ */ $constructor("ZodNullable", (inst, def) => {
       $ZodNullable.init(inst, def);
       ZodType.init(inst, def);
-      inst._zod.processJSONSchema = (ctx, json, params) => nullableProcessor(inst, ctx, json, params);
+      inst._zod.processJSONSchema = (ctx, json2, params) => nullableProcessor(inst, ctx, json2, params);
       inst.unwrap = () => inst._zod.def.innerType;
     });
     ZodDefault = /* @__PURE__ */ $constructor("ZodDefault", (inst, def) => {
       $ZodDefault.init(inst, def);
       ZodType.init(inst, def);
-      inst._zod.processJSONSchema = (ctx, json, params) => defaultProcessor(inst, ctx, json, params);
+      inst._zod.processJSONSchema = (ctx, json2, params) => defaultProcessor(inst, ctx, json2, params);
       inst.unwrap = () => inst._zod.def.innerType;
       inst.removeDefault = inst.unwrap;
     });
     ZodPrefault = /* @__PURE__ */ $constructor("ZodPrefault", (inst, def) => {
       $ZodPrefault.init(inst, def);
       ZodType.init(inst, def);
-      inst._zod.processJSONSchema = (ctx, json, params) => prefaultProcessor(inst, ctx, json, params);
+      inst._zod.processJSONSchema = (ctx, json2, params) => prefaultProcessor(inst, ctx, json2, params);
       inst.unwrap = () => inst._zod.def.innerType;
     });
     ZodNonOptional = /* @__PURE__ */ $constructor("ZodNonOptional", (inst, def) => {
       $ZodNonOptional.init(inst, def);
       ZodType.init(inst, def);
-      inst._zod.processJSONSchema = (ctx, json, params) => nonoptionalProcessor(inst, ctx, json, params);
+      inst._zod.processJSONSchema = (ctx, json2, params) => nonoptionalProcessor(inst, ctx, json2, params);
       inst.unwrap = () => inst._zod.def.innerType;
     });
     ZodCatch = /* @__PURE__ */ $constructor("ZodCatch", (inst, def) => {
       $ZodCatch.init(inst, def);
       ZodType.init(inst, def);
-      inst._zod.processJSONSchema = (ctx, json, params) => catchProcessor(inst, ctx, json, params);
+      inst._zod.processJSONSchema = (ctx, json2, params) => catchProcessor(inst, ctx, json2, params);
       inst.unwrap = () => inst._zod.def.innerType;
       inst.removeCatch = inst.unwrap;
     });
     ZodPipe = /* @__PURE__ */ $constructor("ZodPipe", (inst, def) => {
       $ZodPipe.init(inst, def);
       ZodType.init(inst, def);
-      inst._zod.processJSONSchema = (ctx, json, params) => pipeProcessor(inst, ctx, json, params);
+      inst._zod.processJSONSchema = (ctx, json2, params) => pipeProcessor(inst, ctx, json2, params);
       inst.in = def.in;
       inst.out = def.out;
     });
@@ -7042,19 +7042,19 @@ var init_schemas2 = __esm({
     ZodReadonly = /* @__PURE__ */ $constructor("ZodReadonly", (inst, def) => {
       $ZodReadonly.init(inst, def);
       ZodType.init(inst, def);
-      inst._zod.processJSONSchema = (ctx, json, params) => readonlyProcessor(inst, ctx, json, params);
+      inst._zod.processJSONSchema = (ctx, json2, params) => readonlyProcessor(inst, ctx, json2, params);
       inst.unwrap = () => inst._zod.def.innerType;
     });
     ZodLazy = /* @__PURE__ */ $constructor("ZodLazy", (inst, def) => {
       $ZodLazy.init(inst, def);
       ZodType.init(inst, def);
-      inst._zod.processJSONSchema = (ctx, json, params) => lazyProcessor(inst, ctx, json, params);
+      inst._zod.processJSONSchema = (ctx, json2, params) => lazyProcessor(inst, ctx, json2, params);
       inst.unwrap = () => inst._zod.def.getter();
     });
     ZodCustom = /* @__PURE__ */ $constructor("ZodCustom", (inst, def) => {
       $ZodCustom.init(inst, def);
       ZodType.init(inst, def);
-      inst._zod.processJSONSchema = (ctx, json, params) => customProcessor(inst, ctx, json, params);
+      inst._zod.processJSONSchema = (ctx, json2, params) => customProcessor(inst, ctx, json2, params);
     });
   }
 });
@@ -9104,8 +9104,8 @@ function build$1() {
 function buildSchemas2025() {
   return memo$1 ??= build$1();
 }
-function isNonObjectJsonSchemaRoot(json) {
-  return json["type"] !== "object";
+function isNonObjectJsonSchemaRoot(json2) {
+  return json2["type"] !== "object";
 }
 function establishesNewBase(id) {
   return id !== void 0 && !(typeof id === "string" && id.startsWith("#"));
@@ -20828,10 +20828,10 @@ function createToolExecutor(inputSchema, handler) {
   return async (_args, ctx) => callback(ctx);
 }
 function convertListedInputSchema(name, inputSchema) {
-  const json = standardSchemaToJsonSchema(inputSchema, "input");
-  const scan = scanXMcpHeaderDeclarations(json);
+  const json2 = standardSchemaToJsonSchema(inputSchema, "input");
+  const scan = scanXMcpHeaderDeclarations(json2);
   if (!scan.valid) console.warn(`[mcp-sdk] tool '${name}' carries an invalid x-mcp-header declaration and will be excluded by conforming Streamable HTTP clients: ${scan.reason}`);
-  return json;
+  return json2;
 }
 function convertOutputSchemaJson(outputSchema) {
   if (outputSchema === void 0) return void 0;
@@ -21779,9 +21779,9 @@ var init_mcp_DIH4cS6P = __esm({
         if (Object.hasOwn(this._toolInputSchemaJson, name)) return this._toolInputSchemaJson[name];
         if (tool.inputSchema === void 0) return EMPTY_OBJECT_JSON_SCHEMA;
         try {
-          const json = standardSchemaToJsonSchema(tool.inputSchema, "input");
-          this._toolInputSchemaJson[name] = json;
-          return json;
+          const json2 = standardSchemaToJsonSchema(tool.inputSchema, "input");
+          this._toolInputSchemaJson[name] = json2;
+          return json2;
         } catch {
           return;
         }
@@ -25301,27 +25301,27 @@ var require_stringifyString = __commonJS({
       return true;
     }
     function doubleQuotedString(value, ctx) {
-      const json = JSON.stringify(value);
+      const json2 = JSON.stringify(value);
       if (ctx.options.doubleQuotedAsJSON)
-        return json;
+        return json2;
       const { implicitKey } = ctx;
       const minMultiLineLength = ctx.options.doubleQuotedMinMultiLineLength;
       const indent = ctx.indent || (containsDocumentMarker(value) ? "  " : "");
       let str = "";
       let start = 0;
-      for (let i = 0, ch = json[i]; ch; ch = json[++i]) {
-        if (ch === " " && json[i + 1] === "\\" && json[i + 2] === "n") {
-          str += json.slice(start, i) + "\\ ";
+      for (let i = 0, ch = json2[i]; ch; ch = json2[++i]) {
+        if (ch === " " && json2[i + 1] === "\\" && json2[i + 2] === "n") {
+          str += json2.slice(start, i) + "\\ ";
           i += 1;
           start = i;
           ch = "\\";
         }
         if (ch === "\\")
-          switch (json[i + 1]) {
+          switch (json2[i + 1]) {
             case "u":
               {
-                str += json.slice(start, i);
-                const code = json.substr(i + 2, 4);
+                str += json2.slice(start, i);
+                const code = json2.substr(i + 2, 4);
                 switch (code) {
                   case "0000":
                     str += "\\0";
@@ -25351,23 +25351,23 @@ var require_stringifyString = __commonJS({
                     if (code.substr(0, 2) === "00")
                       str += "\\x" + code.substr(2);
                     else
-                      str += json.substr(i, 6);
+                      str += json2.substr(i, 6);
                 }
                 i += 5;
                 start = i + 1;
               }
               break;
             case "n":
-              if (implicitKey || json[i + 2] === '"' || json.length < minMultiLineLength) {
+              if (implicitKey || json2[i + 2] === '"' || json2.length < minMultiLineLength) {
                 i += 1;
               } else {
-                str += json.slice(start, i) + "\n\n";
-                while (json[i + 2] === "\\" && json[i + 3] === "n" && json[i + 4] !== '"') {
+                str += json2.slice(start, i) + "\n\n";
+                while (json2[i + 2] === "\\" && json2[i + 3] === "n" && json2[i + 4] !== '"') {
                   str += "\n";
                   i += 2;
                 }
                 str += indent;
-                if (json[i + 2] === " ")
+                if (json2[i + 2] === " ")
                   str += "\\";
                 i += 1;
                 start = i + 1;
@@ -25377,7 +25377,7 @@ var require_stringifyString = __commonJS({
               i += 1;
           }
       }
-      str = start ? str + json.slice(start) : json;
+      str = start ? str + json2.slice(start) : json2;
       return implicitKey ? str : foldFlowLines.foldFlowLines(str, indent, foldFlowLines.FOLD_QUOTED, getFoldOptions(ctx, false));
     }
     function singleQuotedString(value, ctx) {
@@ -27799,11 +27799,11 @@ var require_Document = __commonJS({
           throw new Error(`With a null YAML version, the { schema: Schema } option is required`);
       }
       // json & jsonArg are only used from toJSON()
-      toJS({ json, jsonArg, mapAsMap, maxAliasCount, onAnchor, reviver } = {}) {
+      toJS({ json: json2, jsonArg, mapAsMap, maxAliasCount, onAnchor, reviver } = {}) {
         const ctx = {
           anchors: /* @__PURE__ */ new Map(),
           doc: this,
-          keep: !json,
+          keep: !json2,
           mapAsMap: mapAsMap === true,
           mapKeyWarned: false,
           maxAliasCount: typeof maxAliasCount === "number" ? maxAliasCount : 100
@@ -40631,27 +40631,27 @@ function planCursorMcpConfig(store, packageName) {
 }
 function planMcpConfig(store, mcp, packageName, extra = []) {
   const current = store.read(mcp.file);
-  let json = {};
+  let json2 = {};
   if (current) {
     try {
-      json = JSON.parse(current);
+      json2 = JSON.parse(current);
     } catch {
       return { path: mcp.file, status: "skip", content: current, note: "Not valid JSON, so TestPilot left it alone. Add the testpilot server by hand (see README)." };
     }
   }
-  json[mcp.key] ??= {};
+  json2[mcp.key] ??= {};
   const added = [];
-  if (!json[mcp.key].testpilot) {
-    json[mcp.key].testpilot = JSON.parse(JSON.stringify(mcp.entry).replace(/\{\{package\}\}/g, packageName));
+  if (!json2[mcp.key].testpilot) {
+    json2[mcp.key].testpilot = JSON.parse(JSON.stringify(mcp.entry).replace(/\{\{package\}\}/g, packageName));
     added.push("testpilot");
   }
   for (const server of extra) {
-    if (json[mcp.key][server.name]) continue;
-    json[mcp.key][server.name] = { ...mcp.entry.type ? { type: mcp.entry.type } : {}, ...server.entry };
+    if (json2[mcp.key][server.name]) continue;
+    json2[mcp.key][server.name] = { ...mcp.entry.type ? { type: mcp.entry.type } : {}, ...server.entry };
     added.push(server.name);
   }
   if (!added.length) return { path: mcp.file, status: "unchanged", content: current };
-  const content = JSON.stringify(json, null, 2) + "\n";
+  const content = JSON.stringify(json2, null, 2) + "\n";
   const what = added.map((n) => n === "testpilot" ? "testpilot" : `${n} (${extra.find((e) => e.name === n)?.why ?? ""})`).join(" and ");
   return current ? { path: mcp.file, status: "merge", content, note: `Adds ${what} for ${mcp.clients.join(", ")}.` } : { path: mcp.file, status: "new", content, note: `So ${mcp.clients.join(", ")} start ${what} in this repo.` };
 }
@@ -41483,17 +41483,17 @@ function clientOf(file) {
   return "other";
 }
 function mergeMcpConfig(current, key, additions) {
-  let json = {};
+  let json2 = {};
   if (current !== void 0 && current.trim()) {
     try {
       const parsed = JSON.parse(current);
       if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return { error: "not a JSON object" };
-      json = parsed;
+      json2 = parsed;
     } catch {
       return { error: "not valid JSON" };
     }
   }
-  const existing = json[key];
+  const existing = json2[key];
   if (existing !== void 0 && (typeof existing !== "object" || existing === null || Array.isArray(existing))) return { error: `"${key}" is not an object` };
   const servers = { ...existing ?? {} };
   const added = [];
@@ -41505,8 +41505,8 @@ function mergeMcpConfig(current, key, additions) {
       added.push(name);
     }
   }
-  json[key] = servers;
-  return { content: JSON.stringify(json, null, 2) + "\n", added, kept };
+  json2[key] = servers;
+  return { content: JSON.stringify(json2, null, 2) + "\n", added, kept };
 }
 function planCompanions(store, config2, servers) {
   const recommended = recommendCompanions(config2);
@@ -44079,8 +44079,8 @@ function* specsOf(suites = []) {
     yield* specsOf(s.suites);
   }
 }
-function parseReport(json, cwd, scrub, repoRoot) {
-  return mergeRepeats(readOutcomes(json, cwd, scrub, repoRoot));
+function parseReport(json2, cwd, scrub, repoRoot) {
+  return mergeRepeats(readOutcomes(json2, cwd, scrub, repoRoot));
 }
 function mergeRepeats(outcomes) {
   const merged = /* @__PURE__ */ new Map();
@@ -44100,10 +44100,10 @@ function mergeRepeats(outcomes) {
   }
   return [...merged.values()];
 }
-function readOutcomes(json, cwd, scrub, repoRoot) {
+function readOutcomes(json2, cwd, scrub, repoRoot) {
   const out = [];
-  const rootDir = json.config?.rootDir ?? cwd;
-  for (const spec of specsOf(json.suites)) {
+  const rootDir = json2.config?.rootDir ?? cwd;
+  for (const spec of specsOf(json2.suites)) {
     for (const t of spec.tests) {
       const key = t.annotations?.find((a) => a.type === "test_key")?.description ?? spec.title.match(/^([A-Za-z][\w.-]*-\d+|TC[-_]?\d+)\b/)?.[1] ?? spec.title;
       const ran = t.results.filter((r) => r.status !== "skipped");
@@ -45533,7 +45533,7 @@ function emitCheck(c, ctx) {
     ctx.body.push(`// TODO(testpilot): no request was sent before this check: ${c.kind === "unknown" ? c.text : c.kind}`);
     return;
   }
-  const json = () => {
+  const json2 = () => {
     if (!cur.json) {
       cur.json = `${cur.response.replace("response", "body")}`;
       ctx.body.push(`const ${cur.json} = await ${cur.response}.json();`);
@@ -45548,16 +45548,16 @@ function emitCheck(c, ctx) {
       ctx.body.push(`expect(${cur.response}.ok(), await ${cur.response}.text()).toBeTruthy();`);
       return;
     case "has-field":
-      ctx.body.push(`expect(${json()}).toHaveProperty(${accessor(c.field)});`);
+      ctx.body.push(`expect(${json2()}).toHaveProperty(${accessor(c.field)});`);
       return;
     case "field-equals":
-      ctx.body.push(`expect(${json()}).toHaveProperty(${accessor(c.field)}, ${JSON.stringify(c.value)});`);
+      ctx.body.push(`expect(${json2()}).toHaveProperty(${accessor(c.field)}, ${JSON.stringify(c.value)});`);
       return;
     case "text":
       ctx.body.push(`expect(await ${cur.response}.text()).toContain(${quote(c.text)});`);
       return;
     case "array":
-      ctx.body.push(`expect(Array.isArray(${json()})).toBe(true);`);
+      ctx.body.push(`expect(Array.isArray(${json2()})).toBe(true);`);
       return;
     case "header":
       ctx.body.push(`expect(${cur.response}.headers()[${quote(c.name)}]).toContain(${quote(c.value)});`);
@@ -157194,8 +157194,8 @@ function build$12() {
 function buildSchemas20252() {
   return memo$12 ??= build$12();
 }
-function isNonObjectJsonSchemaRoot2(json) {
-  return json["type"] !== "object";
+function isNonObjectJsonSchemaRoot2(json2) {
+  return json2["type"] !== "object";
 }
 function establishesNewBase2(id) {
   return id !== void 0 && !(typeof id === "string" && id.startsWith("#"));
@@ -168411,8 +168411,8 @@ async function random2(size2) {
   const evenDistCutoff = Math.pow(2, 8) - Math.pow(2, 8) % mask2.length;
   let result3 = "";
   while (result3.length < size2) {
-    const randomBytes4 = await getRandomValues(size2 - result3.length);
-    for (const randomByte of randomBytes4) {
+    const randomBytes5 = await getRandomValues(size2 - result3.length);
+    for (const randomByte of randomBytes5) {
       if (randomByte < evenDistCutoff) {
         result3 += mask2[randomByte % mask2.length];
       }
@@ -169066,11 +169066,11 @@ async function executeTokenRequest(authorizationServerUrl, { metadata, tokenRequ
   }
   dpop?.observeNonce(response, tokenUrl);
   if (!response.ok) throw await parseErrorResponse(response);
-  const json = await response.json();
+  const json2 = await response.json();
   try {
-    return OAuthTokensSchema2.parse(withoutIssuer(json));
+    return OAuthTokensSchema2.parse(withoutIssuer(json2));
   } catch (parseError) {
-    if (typeof json === "object" && json !== null && "error" in json) throw await parseErrorResponse(JSON.stringify(json));
+    if (typeof json2 === "object" && json2 !== null && "error" in json2) throw await parseErrorResponse(JSON.stringify(json2));
     throw parseError;
   }
 }
@@ -169157,14 +169157,14 @@ function genKey(method, params) {
   return params === void 0 ? method : `${method}\0${params}`;
 }
 function encodeCacheValue(value) {
-  let json;
+  let json2;
   try {
-    json = JSON.stringify(value);
+    json2 = JSON.stringify(value);
   } catch (error2) {
     throw new TypeError(`cache value is not JSON-serializable: ${error2 instanceof Error ? error2.message : String(error2)}`);
   }
-  if (typeof json !== "string") throw new TypeError("cache value is not JSON-serializable: it has no JSON representation");
-  return json;
+  if (typeof json2 !== "string") throw new TypeError("cache value is not JSON-serializable: it has no JSON representation");
+  return json2;
 }
 function markAuthSeamEscape(error2) {
   if (typeof error2 === "object" && error2 !== null || typeof error2 === "function") try {
@@ -173134,8 +173134,8 @@ function probe3(command) {
 }
 function mentionsTestpilot(file) {
   try {
-    const json = JSON.parse(readFileSync13(file, "utf8"));
-    return Boolean(json.mcpServers && Object.keys(json.mcpServers).some((k) => /testpilot/i.test(k)));
+    const json2 = JSON.parse(readFileSync13(file, "utf8"));
+    return Boolean(json2.mcpServers && Object.keys(json2.mcpServers).some((k) => /testpilot/i.test(k)));
   } catch {
     return false;
   }
@@ -175488,7 +175488,7 @@ var StdioServerTransport = class {
   send(message) {
     if (this._closed) return Promise.reject(/* @__PURE__ */ new Error("StdioServerTransport is closed"));
     return new Promise((resolve, reject2) => {
-      const json = serializeMessage(message);
+      const json2 = serializeMessage(message);
       let settled = false;
       const onError = (error2) => {
         if (settled) return;
@@ -175505,7 +175505,7 @@ var StdioServerTransport = class {
         resolve();
       };
       this._stdout.once("error", onError);
-      if (this._stdout.write(json)) {
+      if (this._stdout.write(json2)) {
         if (settled) return;
         settled = true;
         this._stdout.off("error", onError);
@@ -176143,7 +176143,22 @@ function createHttpApp(options) {
         });
         if (metadata) return metadata;
       }
+      if (remote2 && options.passcode) {
+        const address = (request2.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
+        const answer = await options.passcode.handle(request2, address);
+        if (answer) return answer;
+      }
       if (remote2 && url2.pathname.startsWith("/downloads/")) return serveDownload(request2, url2);
+      if (remote2 && url2.pathname === "/" && request2.method === "GET") {
+        return new Response(
+          `TestPilot MCP ${VERSION2} is running.
+
+Connector URL for ChatGPT and claude.ai: ${options.publicUrl.href}
+Sign-in: ${options.passcode ? "passcode (you type it when you connect)" : options.authServer ? "your company sign-in" : "shared token"}
+`,
+          { headers: { "Content-Type": "text/plain; charset=utf-8" } }
+        );
+      }
       if (url2.pathname !== mcpPath && url2.pathname !== `${mcpPath}/`) return new Response(`TestPilot MCP ${VERSION2}: the MCP endpoint is ${mcpPath}`, { status: 404 });
       let authInfo;
       if (gate) {
@@ -176159,6 +176174,311 @@ function createHttpApp(options) {
 
 // src/index.ts
 init_delivery();
+
+// src/remote/passcode.ts
+init_dist();
+import { createHash as createHash9, createHmac as createHmac2, randomBytes as randomBytes4, timingSafeEqual as timingSafeEqual4 } from "node:crypto";
+var MIN_PASSCODE_LENGTH = 12;
+var ACCESS_TTL = 3600;
+var REFRESH_TTL = 30 * 24 * 3600;
+var CODE_TTL = 300;
+var FAIL_WINDOW_MS = 15 * 6e4;
+var FAILS_PER_ADDRESS = 5;
+var FAILS_IN_TOTAL = 30;
+var json = (body, status = 200, extra = {}) => Response.json(body, { status, headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", ...extra } });
+var oauthError = (error2, description, status = 400) => json({ error: error2, error_description: description }, status);
+function escapeHtml2(s) {
+  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+function isLoopback(url2) {
+  return url2.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url2.hostname);
+}
+function acceptableRedirect(raw) {
+  if (typeof raw !== "string" || raw.length > 2e3) return false;
+  try {
+    const url2 = new URL(raw);
+    return !url2.hash && (url2.protocol === "https:" || isLoopback(url2));
+  } catch {
+    return false;
+  }
+}
+function redirectMatches(registered, given) {
+  if (registered.includes(given)) return true;
+  let url2;
+  try {
+    url2 = new URL(given);
+  } catch {
+    return false;
+  }
+  if (!isLoopback(url2)) return false;
+  return registered.some((r) => {
+    try {
+      const reg = new URL(r);
+      return isLoopback(reg) && reg.hostname === url2.hostname && reg.pathname === url2.pathname && reg.search === url2.search;
+    } catch {
+      return false;
+    }
+  });
+}
+var PasscodeAuth = class {
+  constructor(settings) {
+    this.settings = settings;
+    if (settings.passcode.length < MIN_PASSCODE_LENGTH) throw new Error(`TESTPILOT_PASSCODE must be at least ${MIN_PASSCODE_LENGTH} characters long.`);
+    this.now = settings.now ?? Date.now;
+    this.issuer = settings.resource.origin;
+    this.passcodeDigest = createHash9("sha256").update(settings.passcode).digest();
+    this.key = createHmac2("sha256", settings.secret ?? "").update(`testpilot-passcode-oauth-v1
+${settings.passcode}`).digest();
+    const base = this.issuer;
+    this.metadata = {
+      issuer: base,
+      authorization_endpoint: `${base}/oauth/authorize`,
+      token_endpoint: `${base}/oauth/token`,
+      registration_endpoint: `${base}/oauth/register`,
+      response_types_supported: ["code"],
+      grant_types_supported: ["authorization_code", "refresh_token"],
+      code_challenge_methods_supported: ["S256"],
+      token_endpoint_auth_methods_supported: ["none"],
+      scopes_supported: ["testpilot"]
+    };
+  }
+  settings;
+  issuer;
+  metadata;
+  key;
+  passcodeDigest;
+  usedCodes = /* @__PURE__ */ new Map();
+  failures = [];
+  now;
+  // ---- signed, stateless values ---------------------------------------------------
+  seal(claims) {
+    const body = Buffer.from(JSON.stringify(claims)).toString("base64url");
+    const mac2 = createHmac2("sha256", this.key).update(body).digest("base64url");
+    return `tp1.${body}.${mac2}`;
+  }
+  open(value, kind) {
+    if (typeof value !== "string" || value.length > 8e3) return void 0;
+    const m = /^tp1\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/.exec(value);
+    if (!m) return void 0;
+    const expected = Buffer.from(createHmac2("sha256", this.key).update(m[1]).digest("base64url"));
+    const given = Buffer.from(m[2]);
+    if (expected.length !== given.length || !timingSafeEqual4(expected, given)) return void 0;
+    let claims;
+    try {
+      claims = JSON.parse(Buffer.from(m[1], "base64url").toString("utf8"));
+    } catch {
+      return void 0;
+    }
+    if (claims.k !== kind) return void 0;
+    if (typeof claims.exp === "number" && claims.exp < this.seconds()) return void 0;
+    return claims;
+  }
+  seconds() {
+    return Math.floor(this.now() / 1e3);
+  }
+  clientIdOf(claims) {
+    return String(claims.cid);
+  }
+  // ---- token verification for /mcp ---------------------------------------------------
+  async verifyAccessToken(token) {
+    const claims = this.open(token, "access");
+    if (!claims) throw new OAuthError(OAuthErrorCode.InvalidToken, "The access token is not valid or has expired. Sign in again.");
+    if (claims.aud !== this.settings.resource.href) throw new OAuthError(OAuthErrorCode.InvalidToken, "The access token was issued for a different server.");
+    return {
+      token,
+      clientId: this.clientIdOf(claims),
+      scopes: ["testpilot"],
+      expiresAt: Number(claims.exp),
+      resource: this.settings.resource,
+      extra: { subject: "owner", issuer: this.issuer, user: this.settings.ownerName ?? "TestPilot owner" }
+    };
+  }
+  // ---- HTTP endpoints ---------------------------------------------------------------------
+  /** Handles /oauth/*; returns undefined for any other path. */
+  async handle(request2, address = "unknown") {
+    const { pathname } = new URL(request2.url);
+    if (!pathname.startsWith("/oauth/")) return void 0;
+    if (request2.method === "OPTIONS" && (pathname === "/oauth/register" || pathname === "/oauth/token")) {
+      return new Response(null, {
+        status: 204,
+        headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": request2.headers.get("access-control-request-headers") ?? "content-type" }
+      });
+    }
+    if (pathname === "/oauth/register") return request2.method === "POST" ? this.register(request2) : oauthError("invalid_request", "Use POST.", 405);
+    if (pathname === "/oauth/token") return request2.method === "POST" ? this.token(request2) : oauthError("invalid_request", "Use POST.", 405);
+    if (pathname === "/oauth/authorize") {
+      if (request2.method === "GET") return this.authorize(new URL(request2.url).searchParams, void 0, address);
+      if (request2.method === "POST") {
+        const form = await request2.formData().catch(() => void 0);
+        if (!form) return this.page("Something went wrong", "<p>The sign-in form could not be read. Start again from ChatGPT or Claude.</p>", 400);
+        const params = new URLSearchParams();
+        for (const [k, v] of form.entries()) if (typeof v === "string") params.set(k, v);
+        return this.authorize(params, params.get("passcode") ?? "", address);
+      }
+      return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, POST" } });
+    }
+    return new Response("Not found", { status: 404 });
+  }
+  async register(request2) {
+    let body;
+    try {
+      body = await request2.json();
+    } catch {
+      return oauthError("invalid_client_metadata", "The registration request must be JSON.");
+    }
+    const uris = body.redirect_uris;
+    if (!Array.isArray(uris) || uris.length === 0 || uris.length > 10 || !uris.every(acceptableRedirect)) {
+      return oauthError("invalid_redirect_uri", "redirect_uris must list 1 to 10 HTTPS addresses (or http://localhost addresses).");
+    }
+    const method = body.token_endpoint_auth_method ?? "none";
+    if (method !== "none") return oauthError("invalid_client_metadata", 'Only public clients (token_endpoint_auth_method "none") with PKCE are supported.');
+    const name = typeof body.client_name === "string" ? body.client_name.slice(0, 80) : void 0;
+    const clientId = this.seal({ k: "client", r: uris, n: name, iat: this.seconds(), j: randomBytes4(9).toString("base64url") });
+    return json(
+      {
+        client_id: clientId,
+        client_id_issued_at: this.seconds(),
+        client_name: name,
+        redirect_uris: uris,
+        token_endpoint_auth_method: "none",
+        grant_types: ["authorization_code", "refresh_token"],
+        response_types: ["code"]
+      },
+      201
+    );
+  }
+  tooManyFailures(address) {
+    const cutoff = this.now() - FAIL_WINDOW_MS;
+    this.failures = this.failures.filter((f) => f.at > cutoff);
+    return this.failures.length >= FAILS_IN_TOTAL || this.failures.filter((f) => f.address === address).length >= FAILS_PER_ADDRESS;
+  }
+  checkPasscode(given) {
+    const digest = createHash9("sha256").update(given).digest();
+    return timingSafeEqual4(digest, this.passcodeDigest);
+  }
+  async authorize(params, passcode, address) {
+    const clientId = params.get("client_id") ?? "";
+    const redirectUri = params.get("redirect_uri") ?? "";
+    const client = this.open(clientId, "client");
+    const registered = Array.isArray(client?.r) ? client.r : [];
+    if (!client) return this.page("Unknown app", "<p>This app is not registered with this TestPilot server, or the server&#39;s passcode changed. Remove the connector and add it again.</p>", 400);
+    if (!redirectUri || !redirectMatches(registered, redirectUri)) return this.page("Wrong return address", "<p>The app asked to return to an address it did not register. Remove the connector and add it again.</p>", 400);
+    const back = (query) => {
+      const url2 = new URL(redirectUri);
+      for (const [k, v] of Object.entries(query)) url2.searchParams.set(k, v);
+      const state = params.get("state");
+      if (state !== null) url2.searchParams.set("state", state);
+      url2.searchParams.set("iss", this.issuer);
+      return new Response(null, { status: 303, headers: { Location: url2.href, "Cache-Control": "no-store" } });
+    };
+    if (params.get("response_type") !== "code") return back({ error: "unsupported_response_type", error_description: "Only response_type=code is supported." });
+    const challenge = params.get("code_challenge") ?? "";
+    if (params.get("code_challenge_method") !== "S256" || !/^[A-Za-z0-9_-]{43,128}$/.test(challenge)) {
+      return back({ error: "invalid_request", error_description: "PKCE with code_challenge_method=S256 is required." });
+    }
+    const resource = params.get("resource");
+    if (resource && resource.replace(/\/+$/, "") !== this.settings.resource.href.replace(/\/+$/, "")) {
+      return back({ error: "invalid_target", error_description: `This server only issues tokens for ${this.settings.resource.href}.` });
+    }
+    const appName = typeof client.n === "string" && client.n ? client.n : new URL(redirectUri).host;
+    if (passcode === void 0) return this.form(params, appName, redirectUri);
+    if (this.tooManyFailures(address)) return this.form(params, appName, redirectUri, "Too many wrong passcodes. Wait 15 minutes and try again.", 429);
+    if (!this.checkPasscode(passcode)) {
+      this.failures.push({ at: this.now(), address });
+      return this.form(params, appName, redirectUri, "That passcode is not right. Check it and try again.", 401);
+    }
+    const jti = randomBytes4(16).toString("base64url");
+    const code = this.seal({ k: "code", cid: clientId, r: redirectUri, ch: challenge, jti, exp: this.seconds() + CODE_TTL });
+    return back({ code });
+  }
+  async token(request2) {
+    const type = request2.headers.get("content-type") ?? "";
+    let params;
+    if (type.includes("application/json")) {
+      const body = await request2.json().catch(() => ({}));
+      params = new URLSearchParams(Object.entries(body).filter(([, v]) => typeof v === "string"));
+    } else {
+      params = new URLSearchParams(await request2.text());
+    }
+    const clientId = params.get("client_id") ?? "";
+    if (!this.open(clientId, "client")) return oauthError("invalid_client", "Unknown client. Remove the connector and add it again.", 401);
+    const grant = params.get("grant_type");
+    if (grant === "authorization_code") {
+      const code = this.open(params.get("code"), "code");
+      if (!code || code.cid !== clientId) return oauthError("invalid_grant", "The sign-in code is not valid or has expired.");
+      if (code.r !== params.get("redirect_uri")) return oauthError("invalid_grant", "redirect_uri does not match the sign-in request.");
+      const verifier = params.get("code_verifier") ?? "";
+      const expected = createHash9("sha256").update(verifier).digest("base64url");
+      if (!verifier || expected !== code.ch) return oauthError("invalid_grant", "code_verifier does not match the code challenge.");
+      const jti = String(code.jti);
+      this.forgetOldCodes();
+      if (this.usedCodes.has(jti)) return oauthError("invalid_grant", "This sign-in code was already used.");
+      this.usedCodes.set(jti, Number(code.exp));
+      return this.issue(clientId);
+    }
+    if (grant === "refresh_token") {
+      const refresh = this.open(params.get("refresh_token"), "refresh");
+      if (!refresh || refresh.cid !== clientId) return oauthError("invalid_grant", "The refresh token is not valid or has expired. Sign in again.");
+      return this.issue(clientId);
+    }
+    return oauthError("unsupported_grant_type", "Use authorization_code or refresh_token.");
+  }
+  forgetOldCodes() {
+    const now2 = this.seconds();
+    for (const [jti, exp] of this.usedCodes) if (exp < now2) this.usedCodes.delete(jti);
+  }
+  issue(clientId) {
+    const now2 = this.seconds();
+    const aud = this.settings.resource.href;
+    return json({
+      access_token: this.seal({ k: "access", cid: clientId, aud, exp: now2 + ACCESS_TTL }),
+      token_type: "Bearer",
+      expires_in: ACCESS_TTL,
+      refresh_token: this.seal({ k: "refresh", cid: clientId, exp: now2 + REFRESH_TTL }),
+      scope: "testpilot"
+    });
+  }
+  // ---- the sign-in page --------------------------------------------------------------------
+  form(params, appName, redirectUri, problem, status = 200) {
+    const keep = ["response_type", "client_id", "redirect_uri", "code_challenge", "code_challenge_method", "state", "scope", "resource"];
+    const hidden = keep.filter((k) => params.get(k) !== null).map((k) => `<input type="hidden" name="${k}" value="${escapeHtml2(params.get(k))}">`).join("");
+    const body = `
+<p><strong>${escapeHtml2(appName)}</strong> wants to use your TestPilot.</p>
+<p class="muted">After you sign in you go back to <strong>${escapeHtml2(new URL(redirectUri).host)}</strong>.</p>
+${problem ? `<p class="problem" role="alert">${escapeHtml2(problem)}</p>` : ""}
+<form method="post" action="/oauth/authorize">
+${hidden}
+<label for="passcode">TestPilot passcode</label>
+<input id="passcode" name="passcode" type="password" autocomplete="current-password" required autofocus>
+<button type="submit">Sign in</button>
+</form>
+<p class="muted">The passcode is the TESTPILOT_PASSCODE value set on this server by its owner.</p>`;
+    return this.page("Sign in to TestPilot", body, status);
+  }
+  page(title, body, status = 200) {
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml2(title)}</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;background:#f4f6fb;color:#1b2333;margin:0;display:grid;place-items:center;min-height:100vh}
+main{background:#fff;padding:32px;border-radius:12px;box-shadow:0 4px 24px #0001;max-width:380px;width:calc(100% - 48px)}
+h1{font-size:22px;margin:0 0 12px}label{display:block;font-weight:600;margin:16px 0 6px}
+input[type=password]{width:100%;box-sizing:border-box;padding:10px;border:1px solid #c5cbd8;border-radius:8px;font-size:16px}
+button{margin-top:16px;width:100%;padding:11px;border:0;border-radius:8px;background:#2453d6;color:#fff;font-size:16px;font-weight:600;cursor:pointer}
+.muted{color:#5b6475;font-size:14px}.problem{background:#fdecec;color:#8a1c1c;padding:8px 12px;border-radius:8px}</style></head>
+<body><main><h1>${escapeHtml2(title)}</h1>${body}</main></body></html>`;
+    return new Response(html, {
+      status,
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store",
+        "X-Frame-Options": "DENY",
+        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https: http://localhost:* http://127.0.0.1:*; frame-ancestors 'none'",
+        "Referrer-Policy": "no-referrer",
+        "X-Content-Type-Options": "nosniff"
+      }
+    });
+  }
+};
+
+// src/index.ts
 init_server3();
 init_server2();
 init_version2();
@@ -176185,6 +176505,7 @@ Hosted mode settings (environment):
   TESTPILOT_OAUTH_ISSUER     Your identity provider's issuer URL (Entra ID, Okta, Auth0, Keycloak, Google\u2026)
   TESTPILOT_OAUTH_AUDIENCE   Audience the tokens carry (default: the public URL)
   TESTPILOT_OAUTH_SCOPES     Scopes every call needs, space or comma separated (optional)
+  TESTPILOT_PASSCODE         Or: a passcode (12+ characters) you type when you connect ChatGPT or claude.ai; no identity provider needed
   TESTPILOT_HTTP_TOKEN       Or: one shared bearer token (24+ characters) instead of OAuth
   TESTPILOT_DOWNLOAD_SECRET  Signs download links; set it when running more than one instance
   TESTPILOT_GITHUB_TOKEN     Token used to open pull requests (optional)
@@ -176226,8 +176547,14 @@ function fail(message) {
   console.error(`[testpilot] ${message}`);
   process.exit(1);
 }
+function hostingPlatformUrl() {
+  if (env2.RENDER_EXTERNAL_URL) return `${env2.RENDER_EXTERNAL_URL.replace(/\/+$/, "")}/mcp`;
+  if (env2.RAILWAY_PUBLIC_DOMAIN) return `https://${env2.RAILWAY_PUBLIC_DOMAIN}/mcp`;
+  if (env2.FLY_APP_NAME) return `https://${env2.FLY_APP_NAME}.fly.dev/mcp`;
+  return void 0;
+}
 async function hostedOptions(host) {
-  const raw = values2["public-url"] ?? env2.TESTPILOT_PUBLIC_URL;
+  const raw = values2["public-url"] ?? env2.TESTPILOT_PUBLIC_URL ?? hostingPlatformUrl();
   if (!raw) fail("Hosted mode needs --public-url (or TESTPILOT_PUBLIC_URL), e.g. https://testpilot.example.com/mcp");
   let publicUrl;
   try {
@@ -176239,12 +176566,22 @@ async function hostedOptions(host) {
   if (publicUrl.protocol !== "https:" && !local) fail("The public URL must use https:// (ChatGPT and claude.ai only connect over HTTPS).");
   let verifier;
   let authServer;
+  let passcode;
   const issuer = env2.TESTPILOT_OAUTH_ISSUER;
   if (issuer) {
     const metadata = await discoverAuthorizationServer(issuer).catch((error2) => fail(error2.message));
     if (!metadata.jwks_uri) fail(`${issuer} does not publish signing keys (jwks_uri), so TestPilot cannot check its tokens.`);
     verifier = new JwtVerifier({ issuer, audience: env2.TESTPILOT_OAUTH_AUDIENCE ?? publicUrl.href, requiredScopes: list(env2.TESTPILOT_OAUTH_SCOPES) }, metadata.jwks_uri);
     authServer = metadata;
+  } else if (env2.TESTPILOT_PASSCODE) {
+    try {
+      passcode = new PasscodeAuth({ passcode: env2.TESTPILOT_PASSCODE, resource: publicUrl, secret: env2.TESTPILOT_DOWNLOAD_SECRET, ownerName: env2.TESTPILOT_OWNER_NAME });
+    } catch (error2) {
+      fail(error2.message);
+    }
+    verifier = passcode;
+    authServer = passcode.metadata;
+    console.error("[testpilot] Passcode sign-in: people type TESTPILOT_PASSCODE when they connect ChatGPT or claude.ai. Everyone who knows it shares the same workspaces.");
   } else if (env2.TESTPILOT_HTTP_TOKEN) {
     try {
       verifier = new StaticTokenVerifier(env2.TESTPILOT_HTTP_TOKEN);
@@ -176253,7 +176590,7 @@ async function hostedOptions(host) {
     }
     console.error("[testpilot] Using one shared token: everyone who has it shares the same workspaces. Use TESTPILOT_OAUTH_ISSUER for per-person sign-in.");
   } else {
-    fail("Hosted mode needs sign-in: set TESTPILOT_OAUTH_ISSUER (recommended) or TESTPILOT_HTTP_TOKEN.");
+    fail("Hosted mode needs sign-in: set TESTPILOT_OAUTH_ISSUER (company sign-in), TESTPILOT_PASSCODE (simplest) or TESTPILOT_HTTP_TOKEN.");
   }
   const workspacesDir = path42.resolve(values2.workspaces ?? env2.TESTPILOT_WORKSPACES ?? "testpilot-workspaces");
   mkdirSync5(workspacesDir, { recursive: true, mode: 448 });
@@ -176273,7 +176610,8 @@ async function hostedOptions(host) {
     authServer,
     workspacesDir: realpathSync7(workspacesDir),
     signer: new DownloadSigner(env2.TESTPILOT_DOWNLOAD_SECRET),
-    github
+    github,
+    passcode
   };
 }
 async function main() {
