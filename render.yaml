@@ -1,0 +1,24 @@
+# One-click hosting on Render for ChatGPT and claude.ai. Step-by-step guide: docs/deploy-render.md
+# Render reads this file when you press "Deploy to Render" in the README.
+services:
+  - type: web
+    name: testpilot
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free                 # free: sleeps after 15 idle minutes and forgets workspaces on restart. "starter" stays awake.
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: TESTPILOT_PASSCODE
+        sync: false            # Render asks you for it: 12+ characters, you type it when you connect ChatGPT or claude.ai
+      - key: TESTPILOT_DOWNLOAD_SECRET
+        generateValue: true    # Render makes a random value; keeps sign-ins and download links working after restarts
+      - key: TESTPILOT_OWNER_NAME
+        value: TestPilot owner # the name written in decision logs and pull requests; change it in Render if you like
+      - key: PORT
+        value: "3333"
+    # Keep workspaces across restarts (paid plans only): change plan to starter and uncomment.
+    # disk:
+    #   name: testpilot-workspaces
+    #   mountPath: /data
+    #   sizeGB: 1

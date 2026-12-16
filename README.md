@@ -100,7 +100,11 @@ claude plugin install testpilot@testpilot-mcp
 }
 ```
 
-ChatGPT and claude.ai only reach servers on the internet, so they use a hosted TestPilot that your platform team runs once for everyone: see [docs/hosting.md](docs/hosting.md).
+ChatGPT and claude.ai only reach servers on the internet, so they use a hosted TestPilot. Put your own online in about ten minutes, free, with a passcode for sign-in: [docs/deploy-render.md](docs/deploy-render.md).
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/seawandererind-hash/testpilot-mcp)
+
+For a company-wide server behind company sign-in, see [docs/hosting.md](docs/hosting.md).
 
 Then say **"Set up test automation for this repo"**, or use the `/qa-setup` prompt. Prefer clicking? Say **"open the TestPilot app"** and the same steps open as buttons in your browser ([docs/app.md](docs/app.md)).
 
@@ -152,6 +156,7 @@ TestPilot speaks both MCP protocol generations (2025-era clients such as Cursor,
 - [docs/user-guide.md](docs/user-guide.md): a first session from start to finish, for people new to test automation
 - [docs/ai-steps.md](docs/ai-steps.md): plain-English AI tests with Midscene, step by step, and which AI models to use
 - [docs/install.md](docs/install.md): setup for every AI tool, Windows included
+- [docs/deploy-render.md](docs/deploy-render.md): put TestPilot online for ChatGPT and claude.ai in ten minutes (free, passcode sign-in)
 - [docs/hosting.md](docs/hosting.md): running the hosted TestPilot for ChatGPT and claude.ai
 - [docs/security.md](docs/security.md): what TestPilot can and cannot do, for security reviews
 - [docs/decisions.md](docs/decisions.md) and [docs/research.md](docs/research.md): design decisions and the research behind them

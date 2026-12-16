@@ -17,6 +17,7 @@ import {
 } from '@modelcontextprotocol/server';
 
 import { userKey } from './remote/auth.js';
+import type { PasscodeAuth } from './remote/passcode.js';
 import { type DownloadSigner, downloadFile, type GitHubSettings } from './remote/delivery.js';
 import { userBase } from './remote/workspaces.js';
 import { createServer } from './server.js';
@@ -47,6 +48,8 @@ export interface HttpAppOptions {
     workspacesDir?: string;
     signer?: DownloadSigner;
     github?: GitHubSettings;
+    /** remote with passcode sign-in: TestPilot's own small authorisation server (/oauth/*). */
+    passcode?: PasscodeAuth;
 }
 
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
@@ -120,7 +123,19 @@ export function createHttpApp(options: HttpAppOptions): { fetch: (request: Reque
                 });
                 if (metadata) return metadata;
             }
+            if (remote && options.passcode) {
+                // Behind a hosting proxy the caller's address is the first X-Forwarded-For entry.
+                const address = (request.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'unknown';
+                const answer = await options.passcode.handle(request, address);
+                if (answer) return answer;
+            }
             if (remote && url.pathname.startsWith('/downloads/')) return serveDownload(request, url);
+            if (remote && url.pathname === '/' && request.method === 'GET') {
+                return new Response(
+                    `TestPilot MCP ${VERSION} is running.\n\nConnector URL for ChatGPT and claude.ai: ${options.publicUrl!.href}\nSign-in: ${options.passcode ? 'passcode (you type it when you connect)' : options.authServer ? 'your company sign-in' : 'shared token'}\n`,
+                    { headers: { 'Content-Type': 'text/plain; charset=utf-8' } }
+                );
+            }
             if (url.pathname !== mcpPath && url.pathname !== `${mcpPath}/`) return new Response(`TestPilot MCP ${VERSION}: the MCP endpoint is ${mcpPath}`, { status: 404 });
 
             let authInfo: AuthInfo | undefined;

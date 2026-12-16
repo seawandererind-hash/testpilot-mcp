@@ -31,7 +31,9 @@ TESTPILOT_OAUTH_SCOPES=testpilot.use            # optional: scopes every call ne
 
 TestPilot reads the provider's metadata at start-up and advertises it at `/.well-known/oauth-protected-resource/mcp`, so ChatGPT and claude.ai discover where to sign in by themselves. If your provider does not support dynamic client registration, create a client for each of ChatGPT and claude.ai and give people the client ID to enter when they add the connector.
 
-**One shared token (small teams, trials).** Set `TESTPILOT_HTTP_TOKEN` to a random value of 24 characters or more (`openssl rand -base64 32`). Everyone who has the token shares one set of workspaces. Clients that support custom headers send `Authorization: Bearer <token>`.
+**A passcode (one person or a small team, no identity provider).** Set `TESTPILOT_PASSCODE` to a passcode of 12 characters or more. TestPilot then runs its own small sign-in: ChatGPT and claude.ai register themselves, open TestPilot's sign-in page, the person types the passcode once, and the app gets tokens (one hour, refreshed for 30 days). Everyone who knows the passcode shares one set of workspaces. Set `TESTPILOT_DOWNLOAD_SECRET` too, so sign-ins survive restarts; changing the passcode signs everyone out. Wrong passcodes are limited to 5 per address and 30 in total every 15 minutes. The ten-minute Render setup in [deploy-render.md](deploy-render.md) uses this.
+
+**One shared token (small teams, trials).** Set `TESTPILOT_HTTP_TOKEN` to a random value of 24 characters or more (`openssl rand -base64 32`). Everyone who has the token shares one set of workspaces. Clients that support custom headers send `Authorization: Bearer <token>` (claude.ai custom connectors can; ChatGPT needs OAuth or the passcode).
 
 ## 2. Pull requests (optional)
 
@@ -97,12 +99,14 @@ People cannot put credentials into a hosted workspace. If teams should import fr
 
 | Setting | Meaning |
 |---|---|
-| `--public-url` / `TESTPILOT_PUBLIC_URL` | Public URL of the MCP endpoint (HTTPS outside localhost). Its path is the endpoint path |
+| `--public-url` / `TESTPILOT_PUBLIC_URL` | Public URL of the MCP endpoint (HTTPS outside localhost). Its path is the endpoint path. On Render, Railway and Fly.io it defaults to the address the platform gives the service, plus `/mcp` |
 | `--workspaces` / `TESTPILOT_WORKSPACES` | Folder for workspaces (default `./testpilot-workspaces`) |
 | `--port` / `PORT`, `--host` | Listen address (hosted default `0.0.0.0:3333`) |
 | `TESTPILOT_OAUTH_ISSUER` | Identity provider issuer URL |
 | `TESTPILOT_OAUTH_AUDIENCE` | Required `aud` value (default: the public URL) |
 | `TESTPILOT_OAUTH_SCOPES` | Scopes every call needs (space or comma separated) |
+| `TESTPILOT_PASSCODE` | Passcode sign-in: TestPilot's own OAuth for ChatGPT and claude.ai, no identity provider (12+ characters) |
+| `TESTPILOT_OWNER_NAME` | With a passcode: the name written in decision logs and pull requests |
 | `TESTPILOT_HTTP_TOKEN` | Shared bearer token instead of OAuth |
 | `TESTPILOT_DOWNLOAD_SECRET` | Key for signing download links |
 | `TESTPILOT_GITHUB_TOKEN`, `TESTPILOT_GITHUB_OWNERS`, `TESTPILOT_GITHUB_API` | Pull-request delivery |

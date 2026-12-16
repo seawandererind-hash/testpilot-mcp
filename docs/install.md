@@ -148,18 +148,18 @@ Add the same `mcpServers` entry as Cursor to the user-level `mcp_config.json` (C
 
 ## ChatGPT
 
-ChatGPT connects only to servers on the internet, so it needs a hosted TestPilot ([hosting.md](hosting.md)).
+ChatGPT connects only to servers on the internet, so it needs a hosted TestPilot: your own in ten minutes with [deploy-render.md](deploy-render.md), or your company's ([hosting.md](hosting.md)).
 
 1. In ChatGPT, open **Settings → Apps → Advanced settings** and turn on **Developer mode** (Business, Enterprise and Edu workspaces; an admin may need to allow it).
-2. Go to **Apps → Create**, give it the name TestPilot and the URL your platform team gave you, for example `https://testpilot.example.com/mcp`, and choose **OAuth** if your server uses company sign-in.
-3. Sign in when asked, then start a chat with TestPilot enabled and say "Set up test automation".
+2. Go to **Apps → Create**, give it the name TestPilot and the URL your platform team gave you, for example `https://testpilot.example.com/mcp`, and choose **OAuth** (both company sign-in and the passcode use OAuth).
+3. Sign in when asked (with a passcode server, TestPilot's sign-in page opens: type the passcode), then start a chat with TestPilot enabled and say "Set up test automation".
 
 In hosted mode TestPilot works in a named workspace on the server. Share test cases by pasting them or attaching a CSV, Excel or Word file, and at the end ask for a zip download or a pull request.
 
 ## claude.ai
 
 1. Open **Customize → Connectors → Add custom connector** (on Team and Enterprise plans an owner adds it under **Organization settings → Connectors**).
-2. Enter the URL from your platform team, for example `https://testpilot.example.com/mcp`. If your company sign-in needs a client ID, the platform team gives it to you.
+2. Enter the URL from your platform team (or your own Render address, see [deploy-render.md](deploy-render.md)), for example `https://testpilot.example.com/mcp`. If your company sign-in needs a client ID, the platform team gives it to you. With a passcode server, press **Connect** and type the passcode on TestPilot's sign-in page.
 3. Enable TestPilot in a chat and say "Set up test automation".
 
 ## Windows notes

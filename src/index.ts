@@ -11,6 +11,7 @@ import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { createHttpApp, type HttpAppOptions } from './http.js';
 import { discoverAuthorizationServer, JwtVerifier, StaticTokenVerifier } from './remote/auth.js';
 import { DownloadSigner, type GitHubSettings } from './remote/delivery.js';
+import { PasscodeAuth } from './remote/passcode.js';
 import { createServer } from './server.js';
 import { startApp } from './ui-app/server.js';
 import { VERSION } from './version.js';
@@ -38,6 +39,7 @@ Hosted mode settings (environment):
   TESTPILOT_OAUTH_ISSUER     Your identity provider's issuer URL (Entra ID, Okta, Auth0, Keycloak, Google…)
   TESTPILOT_OAUTH_AUDIENCE   Audience the tokens carry (default: the public URL)
   TESTPILOT_OAUTH_SCOPES     Scopes every call needs, space or comma separated (optional)
+  TESTPILOT_PASSCODE         Or: a passcode (12+ characters) you type when you connect ChatGPT or claude.ai; no identity provider needed
   TESTPILOT_HTTP_TOKEN       Or: one shared bearer token (24+ characters) instead of OAuth
   TESTPILOT_DOWNLOAD_SECRET  Signs download links; set it when running more than one instance
   TESTPILOT_GITHUB_TOKEN     Token used to open pull requests (optional)
@@ -82,8 +84,16 @@ function fail(message: string): never {
     process.exit(1);
 }
 
+/** The MCP URL on hosting platforms that announce their public address (Render, Railway, Fly.io). */
+function hostingPlatformUrl(): string | undefined {
+    if (env.RENDER_EXTERNAL_URL) return `${env.RENDER_EXTERNAL_URL.replace(/\/+$/, '')}/mcp`;
+    if (env.RAILWAY_PUBLIC_DOMAIN) return `https://${env.RAILWAY_PUBLIC_DOMAIN}/mcp`;
+    if (env.FLY_APP_NAME) return `https://${env.FLY_APP_NAME}.fly.dev/mcp`;
+    return undefined;
+}
+
 async function hostedOptions(host: string): Promise<HttpAppOptions> {
-    const raw = values['public-url'] ?? env.TESTPILOT_PUBLIC_URL;
+    const raw = values['public-url'] ?? env.TESTPILOT_PUBLIC_URL ?? hostingPlatformUrl();
     if (!raw) fail('Hosted mode needs --public-url (or TESTPILOT_PUBLIC_URL), e.g. https://testpilot.example.com/mcp');
     let publicUrl: URL;
     try {
@@ -96,12 +106,22 @@ async function hostedOptions(host: string): Promise<HttpAppOptions> {
 
     let verifier: OAuthTokenVerifier;
     let authServer: OAuthMetadata | undefined;
+    let passcode: PasscodeAuth | undefined;
     const issuer = env.TESTPILOT_OAUTH_ISSUER;
     if (issuer) {
         const metadata = await discoverAuthorizationServer(issuer).catch(error => fail((error as Error).message));
         if (!metadata.jwks_uri) fail(`${issuer} does not publish signing keys (jwks_uri), so TestPilot cannot check its tokens.`);
         verifier = new JwtVerifier({ issuer, audience: env.TESTPILOT_OAUTH_AUDIENCE ?? publicUrl.href, requiredScopes: list(env.TESTPILOT_OAUTH_SCOPES) }, metadata.jwks_uri);
         authServer = metadata;
+    } else if (env.TESTPILOT_PASSCODE) {
+        try {
+            passcode = new PasscodeAuth({ passcode: env.TESTPILOT_PASSCODE, resource: publicUrl, secret: env.TESTPILOT_DOWNLOAD_SECRET, ownerName: env.TESTPILOT_OWNER_NAME });
+        } catch (error) {
+            fail((error as Error).message);
+        }
+        verifier = passcode;
+        authServer = passcode.metadata;
+        console.error('[testpilot] Passcode sign-in: people type TESTPILOT_PASSCODE when they connect ChatGPT or claude.ai. Everyone who knows it shares the same workspaces.');
     } else if (env.TESTPILOT_HTTP_TOKEN) {
         try {
             verifier = new StaticTokenVerifier(env.TESTPILOT_HTTP_TOKEN);
@@ -110,7 +130,7 @@ async function hostedOptions(host: string): Promise<HttpAppOptions> {
         }
         console.error('[testpilot] Using one shared token: everyone who has it shares the same workspaces. Use TESTPILOT_OAUTH_ISSUER for per-person sign-in.');
     } else {
-        fail('Hosted mode needs sign-in: set TESTPILOT_OAUTH_ISSUER (recommended) or TESTPILOT_HTTP_TOKEN.');
+        fail('Hosted mode needs sign-in: set TESTPILOT_OAUTH_ISSUER (company sign-in), TESTPILOT_PASSCODE (simplest) or TESTPILOT_HTTP_TOKEN.');
     }
 
     const workspacesDir = path.resolve(values.workspaces ?? env.TESTPILOT_WORKSPACES ?? 'testpilot-workspaces');
@@ -133,7 +153,8 @@ async function hostedOptions(host: string): Promise<HttpAppOptions> {
         authServer,
         workspacesDir: realpathSync(workspacesDir),
         signer: new DownloadSigner(env.TESTPILOT_DOWNLOAD_SECRET),
-        github
+        github,
+        passcode
     };
 }
 
